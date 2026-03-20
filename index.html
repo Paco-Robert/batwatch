@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BatWatch — Alert Display</title>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #050508;
+    background-image:
+      radial-gradient(ellipse at 50% 0%, rgba(30,20,0,0.6) 0%, transparent 70%),
+      repeating-linear-gradient(0deg, transparent, transparent 40px, rgba(255,200,0,0.012) 40px, rgba(255,200,0,0.012) 41px),
+      repeating-linear-gradient(90deg, transparent, transparent 40px, rgba(255,200,0,0.012) 40px, rgba(255,200,0,0.012) 41px);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Oswald', sans-serif;
+    gap: 48px;
+    padding: 40px 20px;
+  }
+
+  .title-block { text-align: center; }
+
+  .title-main {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: 10px;
+    color: #f5c400;
+    text-transform: uppercase;
+    text-shadow: 0 0 30px rgba(245,196,0,0.4), 0 0 60px rgba(245,196,0,0.15);
+  }
+
+  .title-sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 4px;
+    color: #333;
+    margin-top: 6px;
+    text-transform: uppercase;
+  }
+
+  .watches-row {
+    display: flex;
+    gap: 50px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .watch-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .watch-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .strap-top {
+    width: 116px;
+    height: 32px;
+    background: linear-gradient(180deg, #111 0%, #1a1a1a 100%);
+    border-radius: 5px 5px 0 0;
+    border: 1px solid #222;
+    border-bottom: none;
+  }
+
+  .strap-bottom {
+    width: 116px;
+    height: 32px;
+    background: linear-gradient(180deg, #1a1a1a 0%, #111 100%);
+    border-radius: 0 0 5px 5px;
+    border: 1px solid #222;
+    border-top: none;
+  }
+
+  .watch-shell {
+    width: 168px;
+    height: 206px;
+    background: #0e0e10;
+    border-radius: 28px;
+    padding: 5px;
+    box-shadow:
+      0 0 0 1px #f5c40018,
+      0 0 0 2px #0a0a0c,
+      0 0 0 3px #f5c40008,
+      0 25px 60px rgba(0,0,0,0.9),
+      0 0 40px rgba(245,196,0,0.04);
+    position: relative;
+    z-index: 1;
+  }
+
+  .watch-shell::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 28px;
+    background: linear-gradient(135deg, rgba(245,196,0,0.06) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .watch-shell::after {
+    content: '';
+    position: absolute;
+    right: -5px;
+    top: 38px;
+    width: 4px;
+    height: 30px;
+    background: linear-gradient(180deg, #1e1e22, #141416);
+    border-radius: 0 3px 3px 0;
+    box-shadow: 0 0 0 1px #f5c40015;
+  }
+
+  .watch-screen {
+    width: 100%;
+    height: 100%;
+    border-radius: 23px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* ═══ BAT SVG — proper winged bat shape ═══ */
+  /* Used inline at different sizes/colors */
+
+  /* ═══ IDLE ═══ */
+  .screen-idle {
+    background: #000;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px 14px 14px;
+  }
+
+  .idle-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+  }
+
+  .signal-dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #f5c400;
+    opacity: 0.4;
+    animation: breathe 3s ease-in-out infinite;
+  }
+
+  @keyframes breathe {
+    0%, 100% { opacity: 0.25; }
+    50% { opacity: 0.65; }
+  }
+
+  .idle-time {
+    font-size: 48px;
+    font-weight: 700;
+    color: #f5c400;
+    letter-spacing: -1px;
+    line-height: 1;
+    text-shadow: 0 0 20px rgba(245,196,0,0.3);
+    text-align: center;
+  }
+
+  .idle-date {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 8px;
+    color: #444;
+    letter-spacing: 3px;
+    text-align: center;
+    margin-top: 3px;
+  }
+
+  .idle-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #f5c40030, transparent);
+    margin: 0 4px;
+  }
+
+  .idle-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .idle-status {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 7px;
+    color: #333;
+    letter-spacing: 1px;
+    line-height: 2;
+  }
+
+  .idle-status .on { color: #f5c40060; }
+  .idle-batt { font-family: 'Share Tech Mono', monospace; font-size: 8px; color: #f5c40050; }
+
+  /* ═══ P0 ═══ */
+  .screen-p0 { background: #000; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+
+  .p0-bg {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 30%, #8b0000 0%, #3a0000 50%, #0a0000 100%);
+    animation: p0throb 1s ease-in-out infinite;
+  }
+
+  @keyframes p0throb {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.65; }
+  }
+
+  .p0-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.15) 2px, rgba(0,0,0,0.15) 4px);
+  }
+
+  .p0-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 13px 12px 11px;
+    justify-content: space-between;
+  }
+
+  .alert-header { display: flex; justify-content: space-between; align-items: center; }
+
+  .alert-badge-p0 {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 2px;
+    color: #ff4444;
+    border: 1px solid #ff444455;
+    border-radius: 3px;
+    padding: 2px 6px;
+    background: rgba(180,0,0,0.3);
+  }
+
+  .alert-badge-p1 {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 2px;
+    color: #f5c400;
+    border: 1px solid #f5c40044;
+    border-radius: 3px;
+    padding: 2px 6px;
+    background: rgba(100,80,0,0.3);
+  }
+
+  .alert-time { font-family: 'Share Tech Mono', monospace; font-size: 7px; color: rgba(255,255,255,0.3); }
+
+  .bat-center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .bat-anim-p0 {
+    animation: batpulse 0.8s ease-in-out infinite alternate;
+    filter: drop-shadow(0 0 8px rgba(255,50,50,0.9));
+  }
+
+  @keyframes batpulse {
+    0% { transform: scale(1); filter: drop-shadow(0 0 6px rgba(255,50,50,0.7)); }
+    100% { transform: scale(1.08); filter: drop-shadow(0 0 14px rgba(255,50,50,1)); }
+  }
+
+  .bat-anim-p1 {
+    animation: batp1 1.4s ease-in-out infinite alternate;
+    filter: drop-shadow(0 0 8px rgba(245,196,0,0.8));
+  }
+
+  @keyframes batp1 {
+    0% { transform: scale(1); filter: drop-shadow(0 0 5px rgba(245,196,0,0.5)); }
+    100% { transform: scale(1.05); filter: drop-shadow(0 0 12px rgba(245,196,0,0.9)); }
+  }
+
+  .priority-text-p0 {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 5px;
+    color: #ff5555;
+    text-transform: uppercase;
+    text-shadow: 0 0 10px rgba(255,50,50,0.7);
+  }
+
+  .priority-text-p1 {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 5px;
+    color: #f5c400;
+    text-transform: uppercase;
+    text-shadow: 0 0 10px rgba(245,196,0,0.6);
+  }
+
+  .alert-message-box {
+    background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-left: 2px solid #ff4444;
+    border-radius: 0 4px 4px 0;
+    padding: 7px 9px;
+  }
+
+  .alert-message-box-p1 {
+    background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-left: 2px solid #f5c400;
+    border-radius: 0 4px 4px 0;
+    padding: 7px 9px;
+  }
+
+  .msg-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 6px;
+    letter-spacing: 2px;
+    color: rgba(255,255,255,0.3);
+    margin-bottom: 4px;
+  }
+
+  .msg-text {
+    font-size: 11px;
+    font-weight: 600;
+    color: #fff;
+    line-height: 1.3;
+  }
+
+  .alert-footer { display: flex; justify-content: space-between; align-items: center; }
+
+  .sound-p0 { font-family: 'Share Tech Mono', monospace; font-size: 7px; color: rgba(255,100,100,0.5); letter-spacing: 1px; }
+  .sound-p1 { font-family: 'Share Tech Mono', monospace; font-size: 7px; color: rgba(245,196,0,0.45); letter-spacing: 1px; }
+
+  .dismiss-btn {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 7px;
+    letter-spacing: 1px;
+    color: rgba(255,255,255,0.3);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 3px;
+    padding: 2px 7px;
+  }
+
+  /* ═══ P1 ═══ */
+  .screen-p1 { background: #000; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+
+  .p1-bg {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 30%, #6b5000 0%, #2a1e00 50%, #080600 100%);
+    animation: p1glow 1.8s ease-in-out infinite;
+  }
+
+  @keyframes p1glow {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.72; }
+  }
+
+  .p1-bg::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.12) 2px, rgba(0,0,0,0.12) 4px);
+  }
+
+  .p1-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 13px 12px 11px;
+    justify-content: space-between;
+  }
+
+  .annotation {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 8px;
+    color: #2a2a2a;
+    letter-spacing: 1.5px;
+    text-align: center;
+    line-height: 2;
+    margin-top: 14px;
+  }
+  .annotation strong { color: #444; }
+</style>
+</head>
+<body>
+
+<div class="title-block">
+  <!-- Batman-style oval logo -->
+  <svg width="56" height="36" viewBox="0 0 200 130" style="margin-bottom:10px">
+    <!-- Yellow oval -->
+    <ellipse cx="100" cy="65" rx="96" ry="60" fill="#f5c400" filter="url(#glow)"/>
+    <defs>
+      <filter id="glow"><feGaussingBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    <!-- Black bat -->
+    <path d="
+      M100 95
+      C88 85, 70 88, 56 80
+      C40 72, 20 58, 8 30
+      C18 36, 30 34, 40 42
+      C38 28, 46 16, 58 18
+      C64 10, 72 8, 80 14
+      C85 8, 92 5, 100 7
+      C108 5, 115 8, 120 14
+      C128 8, 136 10, 142 18
+      C154 16, 162 28, 160 42
+      C170 34, 182 36, 192 30
+      C180 58, 160 72, 144 80
+      C130 88, 112 85, 100 95Z
+      M100 95 L92 105 L88 98 L80 105 L84 88
+      M100 95 L108 105 L112 98 L120 105 L116 88
+    " fill="#111" />
+  </svg>
+  <div class="title-main">BatWatch</div>
+  <div class="title-sub">Alert Notification System · v1.0</div>
+</div>
+
+<div class="watches-row">
+
+  <!-- IDLE -->
+  <div class="watch-container">
+    <div class="watch-label" style="color:#333">Standby</div>
+    <div class="strap-top"></div>
+    <div class="watch-shell">
+      <div class="watch-screen screen-idle">
+        <div class="idle-top">
+          <!-- small bat -->
+          <svg width="26" height="16" viewBox="0 0 200 120" style="opacity:0.45">
+            <path d="M100 88 C88 78,70 82,56 74 C40 66,20 52,8 26 C18 32,30 30,40 38 C38 24,46 12,58 14 C64 6,72 4,80 10 C85 4,92 2,100 4 C108 2,115 4,120 10 C128 4,136 6,142 14 C154 12,162 24,160 38 C170 30,182 32,192 26 C180 52,160 66,144 74 C130 82,112 78,100 88Z M100 88 L93 97 L89 91 L82 97 L85 82 M100 88 L107 97 L111 91 L118 97 L115 82" fill="#f5c400"/>
+          </svg>
+          <div class="signal-dot"></div>
+        </div>
+        <div>
+          <div class="idle-time">09:41</div>
+          <div class="idle-date">THU · MAR 20</div>
+        </div>
+        <div class="idle-divider"></div>
+        <div class="idle-bottom">
+          <div class="idle-status">
+            <div><span class="on">◉</span> WIFI</div>
+            <div><span class="on">◉</span> MQTT</div>
+          </div>
+          <div class="idle-batt">87%</div>
+        </div>
+      </div>
+    </div>
+    <div class="strap-bottom"></div>
+    <div class="annotation">Monitoring<br><strong>All clear</strong></div>
+  </div>
+
+  <!-- P0 -->
+  <div class="watch-container">
+    <div class="watch-label" style="color:#ff3333">P0 — Critical</div>
+    <div class="strap-top"></div>
+    <div class="watch-shell">
+      <div class="watch-screen screen-p0">
+        <div class="p0-bg"></div>
+        <div class="p0-content">
+          <div class="alert-header">
+            <div class="alert-badge-p0">⚡ P0</div>
+            <div class="alert-time">09:41:07</div>
+          </div>
+          <div class="bat-center">
+            <svg width="54" height="34" viewBox="0 0 200 120" class="bat-anim-p0">
+              <path d="M100 88 C88 78,70 82,56 74 C40 66,20 52,8 26 C18 32,30 30,40 38 C38 24,46 12,58 14 C64 6,72 4,80 10 C85 4,92 2,100 4 C108 2,115 4,120 10 C128 4,136 6,142 14 C154 12,162 24,160 38 C170 30,182 32,192 26 C180 52,160 66,144 74 C130 82,112 78,100 88Z M100 88 L93 97 L89 91 L82 97 L85 82 M100 88 L107 97 L111 91 L118 97 L115 82" fill="#ff3333"/>
+            </svg>
+            <div class="priority-text-p0">Critical</div>
+          </div>
+          <div class="alert-message-box">
+            <div class="msg-label">ALERT MESSAGE</div>
+            <div class="msg-text">Refill: Beans are out — Refill</div>
+          </div>
+          <div class="alert-footer">
+            <div class="sound-p0">♪♪♪ ALARM</div>
+            <div class="dismiss-btn">DISMISS</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="strap-bottom"></div>
+    <div class="annotation">Red pulse · scanlines<br><strong>Alarm tone × 3</strong></div>
+  </div>
+
+  <!-- P1 -->
+  <div class="watch-container">
+    <div class="watch-label" style="color:#f5c400">P1 — Warning</div>
+    <div class="strap-top"></div>
+    <div class="watch-shell">
+      <div class="watch-screen screen-p1">
+        <div class="p1-bg"></div>
+        <div class="p1-content">
+          <div class="alert-header">
+            <div class="alert-badge-p1">⚠ P1</div>
+            <div class="alert-time">09:41:07</div>
+          </div>
+          <div class="bat-center">
+            <svg width="54" height="34" viewBox="0 0 200 120" class="bat-anim-p1">
+              <path d="M100 88 C88 78,70 82,56 74 C40 66,20 52,8 26 C18 32,30 30,40 38 C38 24,46 12,58 14 C64 6,72 4,80 10 C85 4,92 2,100 4 C108 2,115 4,120 10 C128 4,136 6,142 14 C154 12,162 24,160 38 C170 30,182 32,192 26 C180 52,160 66,144 74 C130 82,112 78,100 88Z M100 88 L93 97 L89 91 L82 97 L85 82 M100 88 L107 97 L111 91 L118 97 L115 82" fill="#f5c400"/>
+            </svg>
+            <div class="priority-text-p1">Warning</div>
+          </div>
+          <div class="alert-message-box-p1">
+            <div class="msg-label">ALERT MESSAGE</div>
+            <div class="msg-text">Assembly: 2 Orders</div>
+          </div>
+          <div class="alert-footer">
+            <div class="sound-p1">♪ CHIME</div>
+            <div class="dismiss-btn">DISMISS</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="strap-bottom"></div>
+    <div class="annotation">Amber pulse · scanlines<br><strong>Chime tone × 1</strong></div>
+  </div>
+
+</div>
+
+</body>
+</html>
